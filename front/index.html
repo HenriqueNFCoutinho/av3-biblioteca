@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Biblioteca — Microsserviços</title>
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --card: #ffffff;
+    --text: #1f2328;
+    --muted: #6b6f76;
+    --line: #e4e1db;
+    --accent: #2f5d50;
+    --accent-hover: #244a40;
+    --ok-bg: #e3f1ea;
+    --ok: #1f6b46;
+    --warn-bg: #fbeadf;
+    --warn: #a14a12;
+    --danger: #b42318;
+    --danger-bg: #fdecea;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+  }
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 18px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header span { opacity: .8; font-size: 13px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 32px 48px; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .tab {
+    background: none; border: none; padding: 10px 18px; font-size: 15px;
+    color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent;
+    margin-bottom: -1px; font-weight: 500;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card h2 { margin: 0 0 16px; font-size: 16px; font-weight: 600; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; }
+
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  input, select {
+    width: 100%; padding: 9px 10px; border: 1px solid var(--line);
+    border-radius: 8px; font-size: 14px; background: #fff; color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+
+  .actions { display: flex; gap: 8px; margin-top: 18px; }
+  button.btn {
+    border: 1px solid transparent; border-radius: 8px; padding: 9px 14px;
+    font-size: 14px; cursor: pointer; font-weight: 500;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost { background: #fff; border-color: var(--line) !important; color: var(--text); }
+  .btn-ghost:hover { background: #f0eee9; }
+  .btn-sm { padding: 5px 10px !important; font-size: 13px !important; }
+  .btn-danger { background: #fff; color: var(--danger); border-color: #f1c4bf !important; }
+  .btn-danger:hover { background: var(--danger-bg); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  td .sub { color: var(--muted); font-size: 13px; }
+  td.acoes { white-space: nowrap; text-align: right; }
+  td.acoes button + button { margin-left: 6px; }
+  .empty { color: var(--muted); text-align: center; padding: 28px 0; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge-ok { background: var(--ok-bg); color: var(--ok); }
+  .badge-warn { background: var(--warn-bg); color: var(--warn); }
+
+  #aviso {
+    display: none; margin-bottom: 16px; padding: 12px 16px; border-radius: 8px;
+    font-size: 14px; border: 1px solid;
+  }
+  #aviso.erro { display: block; background: var(--danger-bg); color: var(--danger); border-color: #f1c4bf; }
+  #aviso.sucesso { display: block; background: var(--ok-bg); color: var(--ok); border-color: #bfe0cd; }
+
+  .hidden { display: none; }
+  .editando { font-size: 13px; color: var(--warn); margin: -8px 0 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Biblioteca</h1>
+  <span>Todas as requisições passam pelo gateway em <strong id="gateway-url"></strong></span>
+</header>
+
+<main>
+  <div id="aviso" role="status"></div>
+
+  <nav class="tabs">
+    <button class="tab active" data-aba="livros">Livros</button>
+    <button class="tab" data-aba="emprestimos">Empréstimos</button>
+  </nav>
+
+  <!-- ===================== LIVROS ===================== -->
+  <section id="aba-livros" class="grid">
+    <div class="card">
+      <h2 id="livro-form-titulo">Cadastrar livro</h2>
+      <p id="livro-editando" class="editando hidden">Editando um livro já cadastrado</p>
+      <form id="livro-form">
+        <input type="hidden" id="livro-id">
+        <label for="livro-titulo">Título</label>
+        <input id="livro-titulo" maxlength="150" required>
+        <label for="livro-autor">Autor</label>
+        <input id="livro-autor" maxlength="100" required>
+        <label for="livro-isbn">ISBN</label>
+        <input id="livro-isbn" maxlength="20" required>
+        <label for="livro-ano">Ano de publicação</label>
+        <input id="livro-ano" type="number" min="1" required>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="livro-salvar">Cadastrar</button>
+          <button type="button" class="btn btn-ghost hidden" id="livro-cancelar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Livros cadastrados</h2>
+        <button class="btn btn-ghost btn-sm" id="livros-atualizar">Atualizar</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Título</th><th>ISBN</th><th>Ano</th><th>Situação</th><th></th></tr>
+        </thead>
+        <tbody id="livros-tabela"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================== EMPRÉSTIMOS ===================== -->
+  <section id="aba-emprestimos" class="grid hidden">
+    <div class="card">
+      <h2 id="emp-form-titulo">Novo empréstimo</h2>
+      <p id="emp-editando" class="editando hidden">Editando um empréstimo já cadastrado</p>
+      <form id="emp-form">
+        <input type="hidden" id="emp-id">
+        <label for="emp-livro">Livro</label>
+        <select id="emp-livro" required></select>
+        <label for="emp-nome">Nome do leitor</label>
+        <input id="emp-nome" maxlength="100" required>
+        <label for="emp-email">E-mail do leitor</label>
+        <input id="emp-email" type="email" required>
+        <label for="emp-data">Devolução prevista</label>
+        <input id="emp-data" type="date" required>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="emp-salvar">Emprestar</button>
+          <button type="button" class="btn btn-ghost hidden" id="emp-cancelar">Cancelar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Empréstimos</h2>
+        <button class="btn btn-ghost btn-sm" id="emp-atualizar">Atualizar</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Livro</th><th>Leitor</th><th>Emprestado em</th><th>Devolução</th><th></th></tr>
+        </thead>
+        <tbody id="emp-tabela"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Endereço do gateway: todas as chamadas passam por ele
+  const GATEWAY = "http://localhost:8080";
+  document.getElementById("gateway-url").textContent = GATEWAY;
+
+  let livros = [];
+  let emprestimos = [];
+
+  // ---------- utilitários ----------
+  const $ = (id) => document.getElementById(id);
+
+  function escapar(texto) {
+    const div = document.createElement("div");
+    div.textContent = texto ?? "";
+    return div.innerHTML;
+  }
+
+  function formatarData(iso) {
+    if (!iso) return "";
+    const [a, m, d] = iso.split("-");
+    return `${d}/${m}/${a}`;
+  }
+
+  function hojeISO() {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 10);
+  }
+
+  let avisoTimer;
+  function avisar(mensagem, tipo = "erro") {
+    const el = $("aviso");
+    el.className = tipo;
+    el.textContent = mensagem;
+    clearTimeout(avisoTimer);
+    avisoTimer = setTimeout(() => { el.className = ""; }, tipo === "erro" ? 8000 : 4000);
+  }
+
+  // Faz a requisição ao gateway e transforma qualquer erro em uma mensagem legível
+  async function api(caminho, opcoes = {}) {
+    let resposta;
+    try {
+      resposta = await fetch(GATEWAY + caminho, {
+        ...opcoes,
+        headers: { "Content-Type": "application/json", ...(opcoes.headers || {}) },
+      });
+    } catch {
+      throw new Error(
+        "Não foi possível conectar ao gateway (" + GATEWAY + "). " +
+        "Verifique se o ms-gateway está rodando e se o CORS está liberado."
+      );
+    }
+
+    if (resposta.status === 204) return null;
+
+    const texto = await resposta.text();
+    let corpo = texto;
+    try { corpo = JSON.parse(texto); } catch { /* resposta em texto puro */ }
+
+    if (!resposta.ok) {
+      let msg;
+      if (Array.isArray(corpo)) msg = corpo.join(" ");
+      else if (corpo && typeof corpo === "object") msg = corpo.message || corpo.error || JSON.stringify(corpo);
+      else msg = corpo;
+      if (!msg) msg = resposta.status === 503
+        ? "Serviço indisponível. Verifique se os microsserviços estão rodando."
+        : "Erro " + resposta.status;
+      throw new Error(msg);
+    }
+    return corpo;
+  }
+
+  // ---------- abas ----------
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const aba = tab.dataset.aba;
+      $("aba-livros").classList.toggle("hidden", aba !== "livros");
+      $("aba-emprestimos").classList.toggle("hidden", aba !== "emprestimos");
+      if (aba === "livros") carregarLivros();
+      else carregarEmprestimos();
+    });
+  });
+
+  // ================= LIVROS =================
+  async function carregarLivros() {
+    try {
+      livros = await api("/api/livros");
+      renderizarLivros();
+    } catch (e) {
+      livros = [];
+      renderizarLivros();
+      avisar(e.message);
+    }
+  }
+
+  function renderizarLivros() {
+    const tbody = $("livros-tabela");
+    if (!livros.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhum livro cadastrado.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = livros.map((l) => `
+      <tr>
+        <td>${escapar(l.titulo)}<div class="sub">${escapar(l.autor)}</div></td>
+        <td>${escapar(l.isbn)}</td>
+        <td>${escapar(String(l.anoPublicacao))}</td>
+        <td>${l.disponivel
+          ? '<span class="badge badge-ok">Disponível</span>'
+          : '<span class="badge badge-warn">Emprestado</span>'}</td>
+        <td class="acoes">
+          <button class="btn btn-ghost btn-sm" onclick="editarLivro('${l.id}')">Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="excluirLivro('${l.id}')">Excluir</button>
+        </td>
+      </tr>`).join("");
+  }
+
+  function limparFormLivro() {
+    $("livro-form").reset();
+    $("livro-id").value = "";
+    $("livro-form-titulo").textContent = "Cadastrar livro";
+    $("livro-salvar").textContent = "Cadastrar";
+    $("livro-cancelar").classList.add("hidden");
+    $("livro-editando").classList.add("hidden");
+  }
+
+  function editarLivro(id) {
+    const l = livros.find((x) => x.id === id);
+    if (!l) return;
+    $("livro-id").value = l.id;
+    $("livro-titulo").value = l.titulo;
+    $("livro-autor").value = l.autor;
+    $("livro-isbn").value = l.isbn;
+    $("livro-ano").value = l.anoPublicacao;
+    $("livro-form-titulo").textContent = "Editar livro";
+    $("livro-salvar").textContent = "Salvar alterações";
+    $("livro-cancelar").classList.remove("hidden");
+    $("livro-editando").classList.remove("hidden");
+    $("livro-titulo").focus();
+  }
+
+  async function excluirLivro(id) {
+    const l = livros.find((x) => x.id === id);
+    if (!confirm(`Excluir o livro "${l ? l.titulo : ""}"?`)) return;
+    try {
+      await api(`/api/livros/${id}/deletar`, { method: "DELETE" });
+      avisar("Livro excluído.", "sucesso");
+      if ($("livro-id").value === id) limparFormLivro();
+      carregarLivros();
+    } catch (e) {
+      avisar(e.message);
+    }
+  }
+
+  $("livro-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const id = $("livro-id").value;
+    const dados = {
+      titulo: $("livro-titulo").value.trim(),
+      autor: $("livro-autor").value.trim(),
+      isbn: $("livro-isbn").value.trim(),
+      anoPublicacao: Number($("livro-ano").value),
+    };
+    try {
+      if (id) {
+        await api(`/api/livros/${id}/editar`, { method: "PUT", body: JSON.stringify(dados) });
+        avisar("Livro atualizado.", "sucesso");
+      } else {
+        await api("/api/livros", { method: "POST", body: JSON.stringify(dados) });
+        avisar("Livro cadastrado.", "sucesso");
+      }
+      limparFormLivro();
+      carregarLivros();
+    } catch (e) {
+      avisar(e.message);
+    }
+  });
+
+  $("livro-cancelar").addEventListener("click", limparFormLivro);
+  $("livros-atualizar").addEventListener("click", carregarLivros);
+
+  // ================= EMPRÉSTIMOS =================
+  async function carregarEmprestimos() {
+    try {
+      // Os livros são carregados juntos para mostrar o título e montar a lista de escolha
+      [emprestimos, livros] = await Promise.all([api("/api/emprestimos"), api("/api/livros")]);
+    } catch (e) {
+      avisar(e.message);
+    }
+    renderizarEmprestimos();
+    preencherSelectLivros();
+  }
+
+  function tituloDoLivro(livroId) {
+    const l = livros.find((x) => x.id === livroId);
+    return l ? l.titulo : "(livro não encontrado)";
+  }
+
+  function renderizarEmprestimos() {
+    const tbody = $("emp-tabela");
+    if (!emprestimos.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="empty">Nenhum empréstimo registrado.</td></tr>';
+      return;
+    }
+    const hoje = hojeISO();
+    tbody.innerHTML = emprestimos.map((e) => {
+      const atrasado = e.dataDevolucaoPrevista < hoje;
+      return `
+      <tr>
+        <td>${escapar(tituloDoLivro(e.livroId))}</td>
+        <td>${escapar(e.nomeLeitor)}<div class="sub">${escapar(e.emailLeitor)}</div></td>
+        <td>${formatarData(e.dataEmprestimo)}</td>
+        <td>${formatarData(e.dataDevolucaoPrevista)}
+          ${atrasado ? ' <span class="badge badge-warn">Atrasado</span>' : ""}</td>
+        <td class="acoes">
+          <button class="btn btn-ghost btn-sm" onclick="editarEmprestimo('${e.id}')">Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="devolverEmprestimo('${e.id}')">Devolver</button>
+        </td>
+      </tr>`;
+    }).join("");
+  }
+
+  // Lista todos os livros; os emprestados aparecem marcados para que,
+  // ao escolher um deles, o back-end (via OpenFeign) recuse o empréstimo.
+  function preencherSelectLivros(livroAtualId = null) {
+    const select = $("emp-livro");
+    if (!livros.length) {
+      select.innerHTML = '<option value="">Nenhum livro cadastrado</option>';
+      return;
+    }
+    select.innerHTML = '<option value="" disabled selected>Escolha um livro</option>' +
+      livros.map((l) => {
+        const marcado = l.disponivel || l.id === livroAtualId ? "" : " — emprestado";
+        return `<option value="${l.id}">${escapar(l.titulo)}${marcado}</option>`;
+      }).join("");
+    if (livroAtualId) select.value = livroAtualId;
+  }
+
+  function limparFormEmprestimo() {
+    $("emp-form").reset();
+    $("emp-id").value = "";
+    $("emp-form-titulo").textContent = "Novo empréstimo";
+    $("emp-salvar").textContent = "Emprestar";
+    $("emp-cancelar").classList.add("hidden");
+    $("emp-editando").classList.add("hidden");
+    $("emp-data").min = hojeISO();
+    preencherSelectLivros();
+  }
+
+  function editarEmprestimo(id) {
+    const e = emprestimos.find((x) => x.id === id);
+    if (!e) return;
+    preencherSelectLivros(e.livroId);
+    $("emp-id").value = e.id;
+    $("emp-nome").value = e.nomeLeitor;
+    $("emp-email").value = e.emailLeitor;
+    $("emp-data").value = e.dataDevolucaoPrevista;
+    $("emp-form-titulo").textContent = "Editar empréstimo";
+    $("emp-salvar").textContent = "Salvar alterações";
+    $("emp-cancelar").classList.remove("hidden");
+    $("emp-editando").classList.remove("hidden");
+  }
+
+  async function devolverEmprestimo(id) {
+    const e = emprestimos.find((x) => x.id === id);
+    const titulo = e ? tituloDoLivro(e.livroId) : "";
+    if (!confirm(`Registrar a devolução de "${titulo}"? O empréstimo será excluído e o livro volta a ficar disponível.`)) return;
+    try {
+      await api(`/api/emprestimos/${id}/deletar`, { method: "DELETE" });
+      avisar("Livro devolvido.", "sucesso");
+      if ($("emp-id").value === id) limparFormEmprestimo();
+      carregarEmprestimos();
+    } catch (err) {
+      avisar(err.message);
+    }
+  }
+
+  $("emp-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const id = $("emp-id").value;
+    const dados = {
+      livroId: $("emp-livro").value,
+      nomeLeitor: $("emp-nome").value.trim(),
+      emailLeitor: $("emp-email").value.trim(),
+      dataDevolucaoPrevista: $("emp-data").value,
+    };
+    try {
+      if (id) {
+        await api(`/api/emprestimos/${id}/editar`, { method: "PUT", body: JSON.stringify(dados) });
+        avisar("Empréstimo atualizado.", "sucesso");
+      } else {
+        await api("/api/emprestimos", { method: "POST", body: JSON.stringify(dados) });
+        avisar("Empréstimo registrado. O livro agora está emprestado.", "sucesso");
+      }
+      limparFormEmprestimo();
+      carregarEmprestimos();
+    } catch (e) {
+      avisar(e.message);
+    }
+  });
+
+  $("emp-cancelar").addEventListener("click", limparFormEmprestimo);
+  $("emp-atualizar").addEventListener("click", carregarEmprestimos);
+
+  // ---------- início ----------
+  $("emp-data").min = hojeISO();
+  carregarLivros();
+</script>
+</body>
+</html>
