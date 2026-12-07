@@ -100,6 +100,15 @@
   #aviso.erro { display: block; background: var(--danger-bg); color: var(--danger); border-color: #f1c4bf; }
   #aviso.sucesso { display: block; background: var(--ok-bg); color: var(--ok); border-color: #bfe0cd; }
 
+  .coluna { display: flex; flex-direction: column; gap: 20px; }
+  .busca { display: flex; gap: 8px; }
+  .busca input { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .resultado { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #f7f6f3; border: 1px solid var(--line); font-size: 14px; }
+  .resultado dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+  .resultado dt { color: var(--muted); font-size: 13px; }
+  .resultado dd { margin: 0; word-break: break-all; }
+  .resultado.erro { background: var(--danger-bg); color: var(--danger); border-color: #f1c4bf; }
+
   .hidden { display: none; }
   .editando { font-size: 13px; color: var(--warn); margin: -8px 0 4px; }
 </style>
@@ -121,6 +130,7 @@
 
   <!-- ===================== LIVROS ===================== -->
   <section id="aba-livros" class="grid">
+    <div class="coluna">
     <div class="card">
       <h2 id="livro-form-titulo">Cadastrar livro</h2>
       <p id="livro-editando" class="editando hidden">Editando um livro já cadastrado</p>
@@ -139,6 +149,16 @@
           <button type="button" class="btn btn-ghost hidden" id="livro-cancelar">Cancelar</button>
         </div>
       </form>
+    </div>
+
+    <div class="card">
+      <h2>Buscar livro por ID</h2>
+      <form id="busca-form" class="busca">
+        <input id="busca-id" placeholder="Cole o ID do livro" required aria-label="ID do livro">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+      </form>
+      <div id="busca-resultado" class="resultado hidden"></div>
+    </div>
     </div>
 
     <div class="card">
@@ -259,7 +279,9 @@
       if (!msg) msg = resposta.status === 503
         ? "Serviço indisponível. Verifique se os microsserviços estão rodando."
         : "Erro " + resposta.status;
-      throw new Error(msg);
+      const erro = new Error(msg);
+      erro.status = resposta.status;
+      throw erro;
     }
     return corpo;
   }
@@ -304,6 +326,7 @@
           ? '<span class="badge badge-ok">Disponível</span>'
           : '<span class="badge badge-warn">Emprestado</span>'}</td>
         <td class="acoes">
+          <button class="btn btn-ghost btn-sm" onclick="copiarId('${l.id}')" title="${l.id}">Copiar ID</button>
           <button class="btn btn-ghost btn-sm" onclick="editarLivro('${l.id}')">Editar</button>
           <button class="btn btn-danger btn-sm" onclick="excluirLivro('${l.id}')">Excluir</button>
         </td>
@@ -368,6 +391,44 @@
       carregarLivros();
     } catch (e) {
       avisar(e.message);
+    }
+  });
+
+  // Copia o ID para a área de transferência e já preenche o campo de busca
+  async function copiarId(id) {
+    $("busca-id").value = id;
+    try {
+      await navigator.clipboard.writeText(id);
+      avisar("ID copiado e colocado no campo de busca.", "sucesso");
+    } catch {
+      avisar("ID colocado no campo de busca.", "sucesso");
+    }
+  }
+
+  // GET /api/livros/{id}: busca um único livro pelo ID
+  $("busca-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const id = $("busca-id").value.trim();
+    const caixa = $("busca-resultado");
+    caixa.classList.remove("hidden", "erro");
+    caixa.textContent = "Buscando...";
+    try {
+      const l = await api(`/api/livros/${encodeURIComponent(id)}`);
+      caixa.innerHTML = `
+        <dl>
+          <dt>ID</dt><dd>${escapar(l.id)}</dd>
+          <dt>Título</dt><dd>${escapar(l.titulo)}</dd>
+          <dt>Autor</dt><dd>${escapar(l.autor)}</dd>
+          <dt>ISBN</dt><dd>${escapar(l.isbn)}</dd>
+          <dt>Ano</dt><dd>${escapar(String(l.anoPublicacao))}</dd>
+          <dt>Situação</dt><dd>${l.disponivel
+            ? '<span class="badge badge-ok">Disponível</span>'
+            : '<span class="badge badge-warn">Emprestado</span>'}</dd>
+        </dl>`;
+    } catch (e) {
+      caixa.classList.add("erro");
+      // ID fora do formato UUID: o Spring responde 400
+      caixa.textContent = e.status === 400 ? "ID inválido. Cole o ID completo do livro." : e.message;
     }
   });
 
