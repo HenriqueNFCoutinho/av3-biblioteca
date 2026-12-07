@@ -1,0 +1,32 @@
+services:
+  db-livro:
+    image: postgres:18-alpine
+    container_name: ms_livro_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ms_livro
+    shm_size: 128mb
+    restart: always
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-livro:/var/lib/postgresql
+
+  db-emprestimo:
+    image: postgres:18-alpine
+    container_name: ms_emprestimo_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ms_emprestimo
+    shm_size: 128mb
+    restart: always
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata-emprestimo:/var/lib/postgresql
+
+volumes:
+  pgdata-livro:
+  pgdata-emprestimo:
