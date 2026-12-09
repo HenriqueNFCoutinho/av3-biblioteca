@@ -22,13 +22,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }
 
-    // O ms-livro respondeu 404: o livro informado não existe
     @ExceptionHandler(FeignException.NotFound.class)
     public ResponseEntity<String> handleLivroNaoEncontrado(FeignException.NotFound ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Livro não encontrado.");
     }
 
-    // ms-livro ou gateway fora do ar / qualquer outro erro na comunicação
     @ExceptionHandler(FeignException.class)
     public ResponseEntity<String> handleFeign(FeignException ex) {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)

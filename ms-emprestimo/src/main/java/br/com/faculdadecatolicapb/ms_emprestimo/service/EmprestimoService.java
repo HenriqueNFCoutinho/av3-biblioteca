@@ -42,7 +42,6 @@ public class EmprestimoService {
 
     @Transactional
     public EmprestimoResponseDTO cadastrar(EmprestimoRequestDTO emprestimoRequestDTO) {
-        // Consulta o ms-livro via OpenFeign para saber se o livro existe e está disponível
         LivroResponseDTO livro = livroClient.buscarLivroPorId(emprestimoRequestDTO.livroId());
 
         if (!Boolean.TRUE.equals(livro.disponivel())) {
@@ -53,7 +52,6 @@ public class EmprestimoService {
         emprestimo.setDataEmprestimo(LocalDate.now());
         emprestimo = emprestimoRepository.save(emprestimo);
 
-        // Marca o livro como emprestado
         livroClient.alterarDisponibilidade(livro.id(), new DisponibilidadeRequestDTO(false));
 
         return emprestimoMapper.toDTO(emprestimo);
@@ -66,12 +64,9 @@ public class EmprestimoService {
         UUID livroAntigoId = emprestimo.getLivroId();
         UUID livroNovoId = emprestimoRequestDTO.livroId();
 
-        // Consulta o ms-livro via OpenFeign
         LivroResponseDTO livro = livroClient.buscarLivroPorId(livroNovoId);
         boolean trocouDeLivro = !livroAntigoId.equals(livroNovoId);
 
-        // Se o livro foi trocado, o novo precisa estar disponível.
-        // Se é o mesmo livro, ele está indisponível justamente por causa deste empréstimo.
         if (trocouDeLivro && !Boolean.TRUE.equals(livro.disponivel())) {
             throw new LivroIndisponivelException(LIVRO_INDISPONIVEL);
         }
@@ -96,7 +91,6 @@ public class EmprestimoService {
 
         emprestimoRepository.delete(emprestimo);
 
-        // Excluir o empréstimo = devolver o livro
         liberarLivro(emprestimo.getLivroId());
     }
 
@@ -104,7 +98,6 @@ public class EmprestimoService {
         try {
             livroClient.alterarDisponibilidade(livroId, new DisponibilidadeRequestDTO(true));
         } catch (FeignException.NotFound ignored) {
-            // O livro já não existe mais no ms-livro; não há o que liberar
         }
     }
 

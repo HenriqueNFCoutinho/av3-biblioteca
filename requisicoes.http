@@ -1,9 +1,4 @@
-### Todas as requisições vão para o GATEWAY (8080)
-### Dá para rodar direto no IntelliJ (arquivo .http) ou copiar para o Postman/Insomnia.
-
-### ========== LIVROS (ms-livro, 8081) ==========
-
-### Cadastrar livro
+###
 POST http://localhost:8080/api/livros
 Content-Type: application/json
 
@@ -14,13 +9,13 @@ Content-Type: application/json
   "anoPublicacao": 1899
 }
 
-### Listar livros
+###
 GET http://localhost:8080/api/livros
 
-### Buscar livro por id
+###
 GET http://localhost:8080/api/livros/{{livroId}}
 
-### Editar livro
+###
 PUT http://localhost:8080/api/livros/{{livroId}}/editar
 Content-Type: application/json
 
@@ -31,13 +26,10 @@ Content-Type: application/json
   "anoPublicacao": 1899
 }
 
-### Excluir livro (dá 409 se o livro estiver emprestado)
+###
 DELETE http://localhost:8080/api/livros/{{livroId}}/deletar
 
-
-### ========== EMPRÉSTIMOS (ms-emprestimo, 8082) ==========
-
-### Cadastrar empréstimo (consulta o ms-livro via OpenFeign; o livro passa a ficar indisponível)
+###
 POST http://localhost:8080/api/emprestimos
 Content-Type: application/json
 
@@ -48,7 +40,7 @@ Content-Type: application/json
   "dataDevolucaoPrevista": "2026-12-20"
 }
 
-### Tentar emprestar o MESMO livro de novo -> 409 "O livro informado não está disponível para empréstimo."
+###
 POST http://localhost:8080/api/emprestimos
 Content-Type: application/json
 
@@ -59,13 +51,13 @@ Content-Type: application/json
   "dataDevolucaoPrevista": "2026-12-20"
 }
 
-### Listar empréstimos
+###
 GET http://localhost:8080/api/emprestimos
 
-### Buscar empréstimo por id
+###
 GET http://localhost:8080/api/emprestimos/{{emprestimoId}}
 
-### Editar empréstimo (se trocar o livroId, o novo livro precisa estar disponível)
+###
 PUT http://localhost:8080/api/emprestimos/{{emprestimoId}}/editar
 Content-Type: application/json
 
@@ -76,5 +68,5 @@ Content-Type: application/json
   "dataDevolucaoPrevista": "2026-12-27"
 }
 
-### Excluir empréstimo (devolve o livro: ele volta a ficar disponível)
+###
 DELETE http://localhost:8080/api/emprestimos/{{emprestimoId}}/deletar

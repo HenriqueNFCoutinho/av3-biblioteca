@@ -10,10 +10,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.UUID;
 
-/**
- * Cliente OpenFeign do ms-livro. As chamadas passam pelo gateway (8080),
- * que redireciona /api/livros/** para o ms-livro (8081).
- */
 @FeignClient(
         url = "${ms-livro.url}",
         name = "ms-livro",

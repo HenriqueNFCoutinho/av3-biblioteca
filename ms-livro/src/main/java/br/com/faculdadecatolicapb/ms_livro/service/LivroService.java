@@ -64,10 +64,6 @@ public class LivroService {
         return livroMapper.toDTO(livro);
     }
 
-    /**
-     * Usado pelo ms-emprestimo (via OpenFeign) para marcar o livro como
-     * emprestado (false) ou devolvido (true).
-     */
     @Transactional
     public LivroResponseDTO alterarDisponibilidade(UUID id, Boolean disponivel) {
         Livro livro = buscarLivro(id);
